@@ -82,4 +82,19 @@ function addExpense(args) {
   return { code: 0, lines: [`Đã thêm ${code}: ${formatDate(date)}, ${category.name}, ${money(amount)}`] };
 }
 
-module.exports = { numberText, money, monthData, listExpenses, totalExpenses, addExpense };
+function deleteExpense(args) {
+  if (!args.length) return failure('Cách dùng: node src/app.js delete <mã khoản chi>');
+  const input = args[0].trim();
+  const transactions = readData('transactions');
+  const transaction = transactions.find(item => item.code.toLowerCase() === input.toLowerCase());
+  if (!transaction) return failure(`Không có khoản chi ${input}`);
+  const month = transaction.date.slice(0, 7);
+  if (month !== today().slice(0, 7)) {
+    const [year, monthNumber] = month.split('-');
+    return failure(`Không xóa được ${transaction.code}: khoản chi tháng ${monthNumber}/${year} đã chốt`);
+  }
+  writeData('transactions', transactions.filter(item => item.code !== transaction.code));
+  return { code: 0, lines: [`Đã xóa ${transaction.code}`] };
+}
+
+module.exports = { numberText, money, monthData, listExpenses, totalExpenses, addExpense, deleteExpense };
