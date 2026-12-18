@@ -1,5 +1,5 @@
-const { readData } = require('./store');
-const { today, formatDate } = require('./dates');
+const { readData, writeData } = require('./store');
+const { today, formatDate, isDate } = require('./dates');
 
 function numberText(amount) {
   return String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -58,4 +58,28 @@ function totalExpenses(args) {
   return { code: 0, lines };
 }
 
-module.exports = { numberText, money, monthData, listExpenses, totalExpenses };
+function addExpense(args) {
+  if (args.length < 3) {
+    return failure('Cách dùng: node src/app.js add <ngày> <số tiền> <mã danh mục> [ghi chú]');
+  }
+  const [date, amountText, categoryInput, ...note] = args;
+  if (!isDate(date)) return failure(`Ngày không hợp lệ: ${date}`);
+  if (date > today()) {
+    return failure(`Không ghi khoản chi cho ngày sau hôm nay: ${formatDate(date)}`);
+  }
+  if (!/^\d+$/.test(amountText) || Number(amountText) <= 0) {
+    return failure(`Số tiền không hợp lệ: ${amountText}`);
+  }
+  const categoryCode = categoryInput.trim();
+  const category = readData('categories').find(item => item.code.toLowerCase() === categoryCode.toLowerCase());
+  if (!category) return failure(`Không có danh mục ${categoryCode}`);
+  const transactions = readData('transactions');
+  const nextNumber = transactions.reduce((max, item) => Math.max(max, Number(item.code.slice(2))), 0) + 1;
+  const code = `GD${String(nextNumber).padStart(3, '0')}`;
+  const amount = Number(amountText);
+  transactions.push({ code, date, amount, category: category.code, note: note.join(' ') });
+  writeData('transactions', transactions);
+  return { code: 0, lines: [`Đã thêm ${code}: ${formatDate(date)}, ${category.name}, ${money(amount)}`] };
+}
+
+module.exports = { numberText, money, monthData, listExpenses, totalExpenses, addExpense };
