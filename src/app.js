@@ -1,6 +1,6 @@
 // Sổ chi tiêu cá nhân. Chạy: node src/app.js <lệnh> [tham số]
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/contract.md.
-const { listExpenses } = require('./expenses');
+const { listExpenses, totalExpenses } = require('./expenses');
 const USAGE = [
   'Cách dùng:',
   '  node src/app.js add <ngày> <số tiền> <mã danh mục> [ghi chú]   ghi một khoản chi',
@@ -14,6 +14,7 @@ const USAGE = [
 function run(params) {
   const [command, ...args] = params;
   if (command === 'list') return listExpenses(args);
+  if (command === 'total') return totalExpenses(args);
   return { code: 1, errors: USAGE };
 }
 

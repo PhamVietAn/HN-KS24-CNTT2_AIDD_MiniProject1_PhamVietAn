@@ -42,4 +42,20 @@ function listExpenses(args) {
   return { code: 0, lines };
 }
 
-module.exports = { numberText, money, monthData, listExpenses };
+function totalExpenses(args) {
+  const data = monthData(args[0]);
+  if (data.errors) return data;
+  const { categories, transactions } = data;
+  const lines = categories.map(category => {
+    const spent = transactions.filter(item => item.category === category.code)
+      .reduce((sum, item) => sum + item.amount, 0);
+    const percent = Math.round(spent / category.limit * 100);
+    const warning = spent > category.limit ? ' vượt hạn mức' : '';
+    return `${category.name}: ${numberText(spent)} / ${money(category.limit)} (${percent}%)${warning}`;
+  });
+  const total = transactions.reduce((sum, item) => sum + item.amount, 0);
+  lines.push(`Tổng: ${money(total)}`);
+  return { code: 0, lines };
+}
+
+module.exports = { numberText, money, monthData, listExpenses, totalExpenses };
