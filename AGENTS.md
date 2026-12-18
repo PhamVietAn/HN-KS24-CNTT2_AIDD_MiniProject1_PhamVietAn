@@ -3,6 +3,7 @@
 ## Lệnh
 - Chạy kiểm tra hợp đồng bằng `npm test`.
 - Thử ứng dụng trên bản sao dữ liệu bằng `node scripts/try.js list 2026-11`.
+- Ước lượng ngân sách/ngày bằng `node scripts/try.js daily an-uong`.
 - Mọi lệnh ghi dữ liệu khi kiểm tra đều chạy qua `scripts/try.js`.
 
 ## Cấu trúc thư mục

@@ -1,5 +1,5 @@
 const { readData, writeData } = require('./store');
-const { today, formatDate, isDate } = require('./dates');
+const { today, formatDate, isDate, daysBetween, addDays } = require('./dates');
 
 function numberText(amount) {
   return String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -97,4 +97,28 @@ function deleteExpense(args) {
   return { code: 0, lines: [`Đã xóa ${transaction.code}`] };
 }
 
-module.exports = { numberText, money, monthData, listExpenses, totalExpenses, addExpense, deleteExpense };
+function dailyBudget(args) {
+  if (args.length > 1 || (args.length === 1 && !args[0].trim())) {
+    return failure('Cách dùng: node src/app.js daily [mã danh mục]');
+  }
+  const currentDay = today();
+  const { categories, transactions } = monthData(currentDay.slice(0, 7));
+  const input = args[0]?.trim();
+  const category = input && categories.find(item => item.code.toLowerCase() === input.toLowerCase());
+  if (input && !category) return failure(`Không có danh mục ${input}`);
+  const limit = category ? category.limit : categories.reduce((sum, item) => sum + item.limit, 0);
+  const spent = transactions.filter(item => !category || item.category === category.code)
+    .reduce((sum, item) => sum + item.amount, 0);
+  const remaining = limit - spent;
+  // Lùi một ngày từ đầu tháng sau; dùng ngày UTC để tính đúng cả tháng nhuận.
+  const nextMonth = new Date(`${currentDay.slice(0, 7)}-01T00:00:00Z`);
+  nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1);
+  const lastDay = addDays(nextMonth.toISOString().slice(0, 10), -1);
+  const days = daysBetween(currentDay, lastDay) + 1;
+  const perDay = remaining < 0 ? 0 : Math.round(remaining / days / 1000) * 1000;
+  const balance = remaining < 0 ? `vượt ${money(-remaining)}` : `còn ${money(remaining)}`;
+  const name = category ? category.name : 'Cả tháng';
+  return { code: 0, lines: [`${name} | ${balance} | ${days} ngày | ${money(perDay)}/ngày`] };
+}
+
+module.exports = { numberText, money, monthData, listExpenses, totalExpenses, addExpense, deleteExpense, dailyBudget };
